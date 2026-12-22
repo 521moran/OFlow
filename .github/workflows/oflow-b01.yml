@@ -1,0 +1,298 @@
+name: OFlow B01
+on:
+  workflow_dispatch:
+concurrency:
+  group: android-build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '22'
+  ANDROID_NDK_VERSION: '25.1.8937393'
+  ANDROID_CMAKE_VERSION: '3.22.1'
+  ANDROID_API_LEVEL: '26'
+  RUST_VERSION: '1.88.0'
+  MANUAL_DEPS_DIR: manual-deps
+
+jobs:
+  build:
+    name: Build Android artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          repository: AAswordman/Operit
+          ref: dbf71916fae9750cfdc9f9a774f5a0fee56633fb
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+
+      - name: Apply OFlow B01
+        shell: bash
+        run: |
+          base64 -d > "$RUNNER_TEMP/oflow.patch" <<'ENDPATCH'
+          LS0tIGEvYXBwL3NyYy9tYWluL2phdmEvY29tL2FpL2Fzc2lzdGFuY2Uvb3Blcml0L3VpL2ZlYXR1
+          cmVzL2NoYXQvY29tcG9uZW50cy9zdHlsZS9pbnB1dC9hZ2VudC9BZ2VudENoYXRJbnB1dFNlY3Rp
+          b24ua3QKKysrIGIvYXBwL3NyYy9tYWluL2phdmEvY29tL2FpL2Fzc2lzdGFuY2Uvb3Blcml0L3Vp
+          L2ZlYXR1cmVzL2NoYXQvY29tcG9uZW50cy9zdHlsZS9pbnB1dC9hZ2VudC9BZ2VudENoYXRJbnB1
+          dFNlY3Rpb24ua3QKQEAgLTc1Miw5ICs3NTIsOSBAQAogCiAgICAgICAgICAgICB2YWwgaW5wdXRD
+          YXJkU2hhcGUgPQogICAgICAgICAgICAgICAgIGlmIChjaGF0SW5wdXRGbG9hdGluZykgewotICAg
+          ICAgICAgICAgICAgICAgICBSb3VuZGVkQ29ybmVyU2hhcGUoMjIuZHApCisgICAgICAgICAgICAg
+          ICAgICAgIFJvdW5kZWRDb3JuZXJTaGFwZSgyNi5kcCkKICAgICAgICAgICAgICAgICB9IGVsc2Ug
+          ewotICAgICAgICAgICAgICAgICAgICBSb3VuZGVkQ29ybmVyU2hhcGUodG9wU3RhcnQgPSAyMC5k
+          cCwgdG9wRW5kID0gMjAuZHApCisgICAgICAgICAgICAgICAgICAgIFJvdW5kZWRDb3JuZXJTaGFw
+          ZSh0b3BTdGFydCA9IDI0LmRwLCB0b3BFbmQgPSAyNC5kcCkKICAgICAgICAgICAgICAgICB9CiAg
+          ICAgICAgICAgICB2YWwgaW5wdXRMaXF1aWRHbGFzc0VuYWJsZWQgPQogICAgICAgICAgICAgICAg
+          IGNoYXRJbnB1dFRyYW5zcGFyZW50ICYmIGNoYXRJbnB1dExpcXVpZEdsYXNzICYmICFjaGF0SW5w
+          dXRXYXRlckdsYXNzICYmIGlzTGlxdWlkR2xhc3NTdXBwb3J0ZWQoKQotLS0gYS9hcHAvc3JjL21h
+          aW4vamF2YS9jb20vYWkvYXNzaXN0YW5jZS9vcGVyaXQvdWkvZmVhdHVyZXMvY2hhdC93ZWJ2aWV3
+          L3dvcmtzcGFjZS9GaWxlTWFuYWdlci5rdAorKysgYi9hcHAvc3JjL21haW4vamF2YS9jb20vYWkv
+          YXNzaXN0YW5jZS9vcGVyaXQvdWkvZmVhdHVyZXMvY2hhdC93ZWJ2aWV3L3dvcmtzcGFjZS9GaWxl
+          TWFuYWdlci5rdApAQCAtODcyLDcgKzg3Miw3IEBACiAgICAgUm93KAogICAgICAgICAgICAgbW9k
+          aWZpZXIgPQogICAgICAgICAgICAgICAgICAgICBNb2RpZmllci5maWxsTWF4V2lkdGgoKQotICAg
+          ICAgICAgICAgICAgICAgICAgICAgICAgIC5jbGlwKFJvdW5kZWRDb3JuZXJTaGFwZSg0LmRwKSkK
+          KyAgICAgICAgICAgICAgICAgICAgICAgICAgICAuY2xpcChSb3VuZGVkQ29ybmVyU2hhcGUoMTIu
+          ZHApKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgIC8vIOe7n+S4gOWkhOeQhuWNleWHu+WS
+          jOmVv+aMieaJi+WKv++8jOW5tuS9v+eUqCBvbkNsaWNrIOWSjCBvbkxvbmdQcmVzcyDkvZzkuLog
+          a2V5CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8g56Gu5L+d5b2TIGl0ZW0g6YeN55So
+          5pe277yM5omL5Yq/5aSE55CG5Zmo6IO96I635Y+W5Yiw5pyA5paw55qE5Zue6LCD5Ye95pWwCiAg
+          ICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBvaW50ZXJJbnB1dChvbkNsaWNrLCBvbkxvbmdQ
+          cmVzcykgewotLS0gYS9hcHAvc3JjL21haW4vamF2YS9jb20vYWkvYXNzaXN0YW5jZS9vcGVyaXQv
+          dWkvZmVhdHVyZXMvcGFja2FnZXMvY29tcG9uZW50cy9NYXJrZXRNYW5hZ2VDb21wb25lbnRzLmt0
+          CisrKyBiL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9haS9hc3Npc3RhbmNlL29wZXJpdC91aS9mZWF0
+          dXJlcy9wYWNrYWdlcy9jb21wb25lbnRzL01hcmtldE1hbmFnZUNvbXBvbmVudHMua3QKQEAgLTE1
+          Nyw3ICsxNTcsNyBAQAogICAgICAgICAgICAgICAgIH0KICAgICAgICAgKSwKICAgICAgICAgYm9y
+          ZGVyID0gQm9yZGVyU3Ryb2tlKDEuZHAsIE1hdGVyaWFsVGhlbWUuY29sb3JTY2hlbWUub3V0bGlu
+          ZVZhcmlhbnQuY29weShhbHBoYSA9IDAuNTVmKSksCi0gICAgICAgIHNoYXBlID0gUm91bmRlZENv
+          cm5lclNoYXBlKDguZHApCisgICAgICAgIHNoYXBlID0gUm91bmRlZENvcm5lclNoYXBlKDE4LmRw
+          KQogICAgICkgewogICAgICAgICBDb2x1bW4oCiAgICAgICAgICAgICBtb2RpZmllciA9IE1vZGlm
+          aWVyLnBhZGRpbmcoaG9yaXpvbnRhbCA9IDEyLmRwLCB2ZXJ0aWNhbCA9IDEwLmRwKQotLS0gYS9h
+          cHAvc3JjL21haW4vamF2YS9jb20vYWkvYXNzaXN0YW5jZS9vcGVyaXQvdWkvZmVhdHVyZXMvc2V0
+          dGluZ3Mvc2NyZWVucy9TZXR0aW5nc1NjcmVlbi5rdAorKysgYi9hcHAvc3JjL21haW4vamF2YS9j
+          b20vYWkvYXNzaXN0YW5jZS9vcGVyaXQvdWkvZmVhdHVyZXMvc2V0dGluZ3Mvc2NyZWVucy9TZXR0
+          aW5nc1NjcmVlbi5rdApAQCAtNDExLDkgKzQxMSw5IEBACiAgICAgICAgIFJvdygKICAgICAgICAg
+          ICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAgICAgICAgICAuZmls
+          bE1heFdpZHRoKCkKLSAgICAgICAgICAgICAgICAgICAgICAgIC5jbGlwKFJvdW5kZWRDb3JuZXJT
+          aGFwZSg2LmRwKSkKKyAgICAgICAgICAgICAgICAgICAgICAgIC5jbGlwKFJvdW5kZWRDb3JuZXJT
+          aGFwZSgxNC5kcCkpCiAgICAgICAgICAgICAgICAgICAgICAgICAuY2xpY2thYmxlIHsgb25DbGlj
+          aygpIH0KLSAgICAgICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKDguZHApLAorICAgICAgICAg
+          ICAgICAgICAgICAgICAgLnBhZGRpbmcoaG9yaXpvbnRhbCA9IDEyLmRwLCB2ZXJ0aWNhbCA9IDEx
+          LmRwKSwKICAgICAgICAgICAgICAgICB2ZXJ0aWNhbEFsaWdubWVudCA9IEFsaWdubWVudC5DZW50
+          ZXJWZXJ0aWNhbGx5CiAgICAgICAgICkgewogICAgICAgICAgICAgICAgIEljb24oCi0tLSBhL2Fw
+          cC9zcmMvbWFpbi9qYXZhL2NvbS9haS9hc3Npc3RhbmNlL29wZXJpdC91aS9tYWluL2NvbXBvbmVu
+          dHMvRHJhd2VyQ29udGVudC5rdAorKysgYi9hcHAvc3JjL21haW4vamF2YS9jb20vYWkvYXNzaXN0
+          YW5jZS9vcGVyaXQvdWkvbWFpbi9jb21wb25lbnRzL0RyYXdlckNvbnRlbnQua3QKQEAgLTYxNiw3
+          ICs2MTYsNyBAQAogICAgICAgICBhcHBlYXJhbmNlOiBOYXZpZ2F0aW9uRHJhd2VyQXBwZWFyYW5j
+          ZSwKICAgICAgICAgb25DbGljazogKCkgLT4gVW5pdAogKSB7Ci0gICAgICAgIHZhbCBpdGVtU2hh
+          cGUgPSBSb3VuZGVkQ29ybmVyU2hhcGUoMTIuZHApCisgICAgICAgIHZhbCBpdGVtU2hhcGUgPSBS
+          b3VuZGVkQ29ybmVyU2hhcGUoMTguZHApCiAgICAgICAgIHZhbCBzZWxlY3RlZEdsYXNzT3Zlcmxh
+          eUNvbG9yID0KICAgICAgICAgICAgICAgICBpZiAoc2VsZWN0ZWQpIHsKICAgICAgICAgICAgICAg
+          ICAgICAgICAgIGFwcGVhcmFuY2Uuc2VsZWN0ZWRDb250YWluZXJDb2xvci5jb3B5KGFscGhhID0g
+          MC4xOGYpCi0tLSBhL2FwcC9zcmMvbWFpbi9qYXZhL2NvbS9haS9hc3Npc3RhbmNlL29wZXJpdC91
+          aS90aGVtZS9UaGVtZS5rdAorKysgYi9hcHAvc3JjL21haW4vamF2YS9jb20vYWkvYXNzaXN0YW5j
+          ZS9vcGVyaXQvdWkvdGhlbWUvVGhlbWUua3QKQEAgLTE2OCw2ICsxNjgsNyBAQAogICAgICAgICAg
+          ICAgfQogCiAgICAgLy8g5bqU55So6Ieq5a6a5LmJ6aKc6Imy5ZKM5paH5pys6aKc6ImyCisgICAg
+          aWYgKCF1c2VDdXN0b21Db2xvcnMgJiYgIXRoZW1lU25hcHNob3QudXNlQmFja2dyb3VuZEltYWdl
+          KSBjb2xvclNjaGVtZSA9IGNvbG9yU2NoZW1lLm9GbG93TWlzdChkYXJrVGhlbWUpCiAgICAgaWYg
+          KHVzZUN1c3RvbUNvbG9ycykgewogICAgICAgICBjdXN0b21QcmltYXJ5Q29sb3I/LmxldCB7IHBy
+          aW1hcnlBcmdiIC0+CiAgICAgICAgICAgICB2YWwgcHJpbWFyeSA9IENvbG9yKHByaW1hcnlBcmdi
+          KQpAQCAtNjU2LDMgKzY1NywyMiBAQAogcHJpdmF0ZSBmdW4gaXNDb2xvckRhcmsoY29sb3I6IENv
+          bG9yKTogQm9vbGVhbiB7CiAgICAgcmV0dXJuICFpc0NvbG9yTGlnaHQoY29sb3IpCiB9CisKK2lu
+          dGVybmFsIGZ1biBDb2xvclNjaGVtZS5vRmxvd01pc3QoZGFyazogQm9vbGVhbik6IENvbG9yU2No
+          ZW1lIHsKKyAgICB2YWwgaW5rID0gaWYgKGRhcmspIENvbG9yKDB4RkZFNEVBRjcpIGVsc2UgQ29s
+          b3IoMHhGRjIwMkU0NikKKyAgICB2YWwgbXV0ZWQgPSBpZiAoZGFyaykgQ29sb3IoMHhGRkI3QzRE
+          OSkgZWxzZSBDb2xvcigweEZGNTM2MzdDKQorICAgIHZhbCBiYXNlID0gaWYgKGRhcmspIENvbG9y
+          KDB4RkYxNTFDMjkpIGVsc2UgQ29sb3IoMHhGRkVFRjNGQykKKyAgICB2YWwgcGFuZWwgPSBpZiAo
+          ZGFyaykgQ29sb3IoMHhGRjIwMjkzOSkgZWxzZSBDb2xvcigweEZGRkFGQkZGKQorICAgIHZhbCBz
+          b2Z0ID0gaWYgKGRhcmspIENvbG9yKDB4RkYzMDNFNTYpIGVsc2UgQ29sb3IoMHhGRkUxRUFGQikK
+          KyAgICB2YWwgYWNjZW50ID0gaWYgKGRhcmspIENvbG9yKDB4RkZBQ0M2RkYpIGVsc2UgQ29sb3Io
+          MHhGRjM3NUNBRSkKKyAgICByZXR1cm4gY29weSgKKyAgICAgICAgYmFja2dyb3VuZCA9IGJhc2Us
+          IG9uQmFja2dyb3VuZCA9IGluaywgc3VyZmFjZSA9IHBhbmVsLCBvblN1cmZhY2UgPSBpbmssCisg
+          ICAgICAgIHN1cmZhY2VWYXJpYW50ID0gc29mdCwgb25TdXJmYWNlVmFyaWFudCA9IG11dGVkLCBz
+          dXJmYWNlVGludCA9IGFjY2VudCwKKyAgICAgICAgcHJpbWFyeSA9IGFjY2VudCwgb25QcmltYXJ5
+          ID0gaWYgKGRhcmspIENvbG9yKDB4RkYxMDJBNTMpIGVsc2UgQ29sb3IuV2hpdGUsCisgICAgICAg
+          IHByaW1hcnlDb250YWluZXIgPSBzb2Z0LCBvblByaW1hcnlDb250YWluZXIgPSBpbmssCisgICAg
+          ICAgIHNlY29uZGFyeUNvbnRhaW5lciA9IHNvZnQsIG9uU2Vjb25kYXJ5Q29udGFpbmVyID0gaW5r
+          LAorICAgICAgICBzdXJmYWNlQ29udGFpbmVyTG93ZXN0ID0gcGFuZWwsIHN1cmZhY2VDb250YWlu
+          ZXJMb3cgPSBwYW5lbCwKKyAgICAgICAgc3VyZmFjZUNvbnRhaW5lciA9IGJhc2UsIHN1cmZhY2VD
+          b250YWluZXJIaWdoID0gc29mdCwgc3VyZmFjZUNvbnRhaW5lckhpZ2hlc3QgPSBzb2Z0LAorICAg
+          ICAgICBvdXRsaW5lID0gbXV0ZWQsIG91dGxpbmVWYXJpYW50ID0gaWYgKGRhcmspIENvbG9yKDB4
+          RkY0MTUxNkIpIGVsc2UgQ29sb3IoMHhGRkNFRDlFRCkKKyAgICApCit9Ci0tLSBhL2FwcC9zcmMv
+          bWFpbi9qYXZhL2NvbS9haS9hc3Npc3RhbmNlL29wZXJpdC91aS90aGVtZS9UaGVtZUNvbG9yU2No
+          ZW1lUmVzb2x2ZXIua3QKKysrIGIvYXBwL3NyYy9tYWluL2phdmEvY29tL2FpL2Fzc2lzdGFuY2Uv
+          b3Blcml0L3VpL3RoZW1lL1RoZW1lQ29sb3JTY2hlbWVSZXNvbHZlci5rdApAQCAtNTIsNiArNTIs
+          NyBAQAogICAgICAgICAgICAgZWxzZSAtPiBSZXNvbHZlZExpZ2h0Q29sb3JTY2hlbWUKICAgICAg
+          ICAgfQogCisgICAgaWYgKCFzbmFwc2hvdC51c2VDdXN0b21Db2xvcnMgJiYgIXNuYXBzaG90LnVz
+          ZUJhY2tncm91bmRJbWFnZSkgY29sb3JTY2hlbWUgPSBjb2xvclNjaGVtZS5vRmxvd01pc3QoZGFy
+          a1RoZW1lKQogICAgIGlmIChzbmFwc2hvdC51c2VDdXN0b21Db2xvcnMpIHsKICAgICAgICAgc25h
+          cHNob3QuY3VzdG9tUHJpbWFyeUNvbG9yPy5sZXQgeyBwcmltYXJ5QXJnYiAtPgogICAgICAgICAg
+          ICAgdmFsIHByaW1hcnkgPSBDb2xvcihwcmltYXJ5QXJnYikK
+          ENDPATCH
+          git apply --check "$RUNNER_TEMP/oflow.patch"
+          git apply "$RUNNER_TEMP/oflow.patch"
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Initialize terminal submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule sync -- terminal
+          git submodule update --init --recursive --depth 1 terminal
+          git submodule status -- terminal
+
+      - name: Set up JDK
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
+        with:
+          packages: ''
+
+      - name: Install Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "platforms;android-36" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0" \
+            "ndk;$ANDROID_NDK_VERSION" \
+            "cmake;$ANDROID_CMAKE_VERSION"
+
+      - name: Restore Android CMake source cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            **/.cxx/operit_deps/*-src
+          key: android-cmake-sources-${{ runner.os }}-${{ runner.arch }}-arm64-v8a-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ hashFiles('cmake/**', '**/CMakeLists.txt', '**/*.cmake', '**/build.gradle.kts', 'gradle.properties') }}
+
+      - name: Restore Android dependency cache
+        id: cache-manual-deps
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.MANUAL_DEPS_DIR }}
+          key: android-full-deps-${{ runner.os }}-${{ hashFiles('ci/script/download_android_dependencies.sh', 'ci/script/prepare_android_dependencies.py') }}
+
+      - name: Restore generated STT asset cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: app/build/generated/stt-model-assets
+          key: stt-model-assets-${{ runner.os }}-${{ hashFiles('app/config/stt-model-assets.properties') }}
+
+      - name: Download Android dependencies
+        if: steps.cache-manual-deps.outputs.cache-hit != 'true'
+        run: bash ci/script/download_android_dependencies.sh full "$MANUAL_DEPS_DIR"
+
+      - name: Prepare Android dependencies
+        run: |
+          python3 ci/script/prepare_android_dependencies.py \
+            --profile full \
+            --archives "$MANUAL_DEPS_DIR" \
+            --repository "$GITHUB_WORKSPACE"
+
+      - name: Restore native ripgrep cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/native_ripgrep/target
+          key: native-ripgrep-arm64-${{ runner.os }}-${{ runner.arch }}-ndk-${{ env.ANDROID_NDK_VERSION }}-api-${{ env.ANDROID_API_LEVEL }}-rust-${{ env.RUST_VERSION }}-${{ hashFiles('tools/native_ripgrep/Cargo.toml', 'tools/native_ripgrep/Cargo.lock', 'tools/native_ripgrep/**/*.rs', 'tools/native_ripgrep/build_native_ripgrep.ps1') }}
+
+      - name: Build native ripgrep
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${ANDROID_API_LEVEL}-clang"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup target add --toolchain "$RUST_VERSION" aarch64-linux-android
+          cargo "+$RUST_VERSION" build \
+            --manifest-path tools/native_ripgrep/Cargo.toml \
+            --release \
+            --target aarch64-linux-android \
+            --locked
+          install -Dm755 \
+            tools/native_ripgrep/target/aarch64-linux-android/release/liboperit_ripgrep.so \
+            app/src/main/jniLibs/arm64-v8a/liboperit_ripgrep.so
+          test -s app/src/main/jniLibs/arm64-v8a/liboperit_ripgrep.so
+
+      - name: Install JavaScript dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g pnpm@10.34.5
+          npm ci --no-audit --no-fund
+          npm --prefix web-chat ci --no-audit --no-fund
+
+      - name: Build WebChat assets
+        run: |
+          npm run build:webchat
+
+      - name: Build bundled ToolPkg packages
+        run: |
+          npm run build:examples:github
+          python3 tools/example_packages/sync_example_packages.py --no-hot-reload
+
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Run Gradle build
+        env:
+          DISPATCH_GRADLE_TASK: :app:assembleClone
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$EVENT_NAME" in
+            push) gradle_task=assembleDebug ;;
+            workflow_dispatch) gradle_task="$DISPATCH_GRADLE_TASK" ;;
+            *) echo "Unsupported workflow event: $EVENT_NAME" >&2; exit 2 ;;
+          esac
+          chmod +x ./gradlew
+          ./gradlew "$gradle_task" --stacktrace --no-daemon
+
+      - name: Upload Android reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: operit-android-reports-${{ github.run_number }}
+          path: |
+            app/build/reports/**
+            build/reports/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload successful Android outputs
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: operit-android-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 14
